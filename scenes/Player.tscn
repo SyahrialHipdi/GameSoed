@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://3g357a8ib0f7" path="res://scripts/player.gd" id="1_v6fml"]
 [ext_resource type="PackedScene" uid="uid://dj6ayef4xrsav" path="res://scenes/game_over_menu.tscn" id="2_khinc"]
 [ext_resource type="Texture2D" uid="uid://b3g3arfe175se" path="res://assets/sprites/Gemini_Generated_Image_rszdfjrszdfjrszd.png" id="3_70d11"]
+[ext_resource type="PackedScene" uid="uid://bx00vjqs55waw" path="res://scenes/health_hud.tscn" id="3_bruh7"]
 [ext_resource type="Texture2D" uid="uid://423sr708cy5d" path="res://assets/sprites/Gemini_Generated_Image_gkc8ufgkc8ufgkc8.png" id="4_70d11"]
 [ext_resource type="Texture2D" uid="uid://bj5660kc8n65r" path="res://assets/sprites/Gemini_Generated_Image_ejwvj9ejwvj9ejwv.png" id="5_70d11"]
 [ext_resource type="Texture2D" uid="uid://cmdiep3o6k203" path="res://assets/sprites/Gemini_Generated_Image_8lvty88lvty88lvt.png" id="5_qu4a1"]
@@ -325,6 +326,7 @@ collision_layer = 2
 collision_mask = 5
 script = ExtResource("1_v6fml")
 game_over_menu_scene = ExtResource("2_khinc")
+health_hud_scene = ExtResource("3_bruh7")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1526684467]
 position = Vector2(0, -14)

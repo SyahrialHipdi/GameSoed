@@ -1,15 +1,17 @@
 extends CharacterBody2D
 
 signal hit_landed(target: Node2D, damage: int)
+signal hp_changed(current_hp: int, max_hp: int)
 signal died
 
 @export_group("Movement")
 @export var speed: float = 150.0
 @export var jump_velocity: float = -300.0
 
-@export var max_hp: int = 100
+@export var max_hp: int = 4
 @export var death_menu_delay: float = 0.5
 @export var game_over_menu_scene: PackedScene
+@export var health_hud_scene: PackedScene
 
 @export_group("Combat")
 @export var attack_damage: int = 25
@@ -36,13 +38,15 @@ var is_attacking: bool = false
 var is_dead: bool = false
 var current_sprite: AnimatedSprite2D = null
 var _game_over_instance: Node = null
+var _health_hud_instance: Node = null
 
-var current_hp: int = 100
+var current_hp: int = 4
 
 
 func _ready() -> void:
 	current_hp = max_hp
 	add_to_group("player")
+	_setup_health_hud()
 
 	attack_effect.visible = false
 	attack_effect.stop()
@@ -69,6 +73,15 @@ func _ready() -> void:
 		hitbox.area_entered.connect(_on_hitbox_area_entered)
 
 	play_sprite(idle)
+
+
+func _setup_health_hud() -> void:
+	if health_hud_scene == null:
+		return
+	_health_hud_instance = health_hud_scene.instantiate()
+	get_tree().current_scene.call_deferred("add_child", _health_hud_instance)
+	if _health_hud_instance.has_method("setup_hearts"):
+		_health_hud_instance.call_deferred("setup_hearts", max_hp, current_hp)
 
 
 func _physics_process(delta: float) -> void:
@@ -135,6 +148,10 @@ func take_damage(amount: int) -> void:
 		return
 
 	current_hp = max(current_hp - amount, 0)
+	hp_changed.emit(current_hp, max_hp)
+	if _health_hud_instance != null and _health_hud_instance.has_method("update_hearts"):
+		_health_hud_instance.update_hearts(current_hp)
+
 	print("Player HP tersisa: ", current_hp)
 	if current_hp <= 0:
 		_die()

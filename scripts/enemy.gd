@@ -7,9 +7,13 @@ enum State { IDLE, CHASE, ATTACK }
 @export_group("Stats")
 @export var max_hp: int = 100
 @export var move_speed: float = 80.0
-@export var attack_damage: int = 15
+@export var attack_damage: int = 1
 @export var attack_range: float = 40.0
 @export var attack_cooldown: float = 1.0
+@export_group("Combat")
+# Frame ke-4 secara visual = index 3 (0-based). Ubah ke 4 jika memang mau index 4.
+@export var attack_hit_frame: int = 3
+@export var attack_active_window: int = 1
 
 @onready var health_bar: ProgressBar = $HealthBar
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -25,7 +29,6 @@ var is_attacking: bool = false
 var facing: int = 1
 var initial_attack_x: float
 
-
 var _hit_player_this_attack: bool = false
 
 func _ready() -> void:
@@ -35,8 +38,7 @@ func _ready() -> void:
 
 	initial_attack_x = abs(attack_area.position.x)
 
-	attack_shape.disabled = true
-	attack_area.monitoring = false
+	_set_attack_hitbox_active(false)
 
 	if not detection_area.body_entered.is_connected(_on_detection_body_entered):
 		detection_area.body_entered.connect(_on_detection_body_entered)
@@ -44,11 +46,12 @@ func _ready() -> void:
 		detection_area.body_exited.connect(_on_detection_body_exited)
 	if not attack_area.body_entered.is_connected(_on_attack_body_entered):
 		attack_area.body_entered.connect(_on_attack_body_entered)
+	if not sprite.frame_changed.is_connected(_on_sprite_frame_changed):
+		sprite.frame_changed.connect(_on_sprite_frame_changed)
 	if not sprite.animation_finished.is_connected(_on_sprite_animation_finished):
 		sprite.animation_finished.connect(_on_sprite_animation_finished)
 
 	_play_anim(&"idle")
-
 
 
 func _physics_process(delta: float) -> void:
@@ -93,8 +96,8 @@ func _physics_process(delta: float) -> void:
 func _start_attack() -> void:
 	can_attack = false
 	is_attacking = true
-	attack_shape.set_deferred("disabled", false)
-	attack_area.set_deferred("monitoring", true)
+	_hit_player_this_attack = false
+	_set_attack_hitbox_active(false)
 
 	if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"attack"):
 		sprite.play(&"attack")
@@ -104,13 +107,42 @@ func _start_attack() -> void:
 		_finish_attack()
 
 
+func _on_sprite_frame_changed() -> void:
+	if not is_attacking or sprite.animation != &"attack":
+		return
+
+	var active_window: int = maxi(attack_active_window, 1)
+	var end_frame: int = attack_hit_frame + active_window - 1
+	var in_active_window: bool = sprite.frame >= attack_hit_frame and sprite.frame <= end_frame
+
+	_set_attack_hitbox_active(in_active_window)
+
+	if in_active_window:
+		_check_overlapping_player()
+
+
+
 func _finish_attack() -> void:
 	is_attacking = false
-	attack_shape.set_deferred("disabled", true)
-	attack_area.set_deferred("monitoring", false)
+	_set_attack_hitbox_active(false)
 
 	await get_tree().create_timer(attack_cooldown).timeout
 	can_attack = true
+
+
+func _set_attack_hitbox_active(active: bool) -> void:
+	attack_shape.set_deferred("disabled", not active)
+	attack_area.set_deferred("monitoring", active)
+
+
+func _check_overlapping_player() -> void:
+	if _hit_player_this_attack:
+		return
+	await get_tree().physics_frame
+	if not is_attacking or _hit_player_this_attack:
+		return
+	for body in attack_area.get_overlapping_bodies():
+		_try_damage_player(body)
 
 
 func _on_sprite_animation_finished() -> void:
@@ -129,10 +161,17 @@ func _on_detection_body_exited(body: Node2D) -> void:
 
 
 func _on_attack_body_entered(body: Node2D) -> void:
-	if body.is_in_group("player"):
+	if is_attacking:
+		_try_damage_player(body)
+
+
+func _try_damage_player(body: Node) -> void:
+	if _hit_player_this_attack:
+		return
+	if body.is_in_group("player") and body.has_method("take_damage"):
+		_hit_player_this_attack = true
 		print("Enemy HIT Player! Damage: ", attack_damage)
-		if body.has_method("take_damage"):
-			body.take_damage(attack_damage)
+		body.take_damage(attack_damage)
 
 
 func _play_anim(anim_name: StringName) -> void:

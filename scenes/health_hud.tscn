@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://bx00vjqs55waw"]
+
+[ext_resource type="Script" uid="uid://cyh2vvtucrduq" path="res://health_hud.gd" id="1_653qa"]
+[ext_resource type="Texture2D" uid="uid://cyei1c7nsffyw" path="res://assets/sprites/HealthFull.png" id="2_1oh7d"]
+[ext_resource type="Texture2D" uid="uid://b8rbwsn14e66u" path="res://assets/sprites/HealhEmpty.png" id="3_5u62m"]
+
+[node name="HealthHUD" type="CanvasLayer" unique_id=181207814]
+script = ExtResource("1_653qa")
+heart_full = ExtResource("2_1oh7d")
+heart_empty = ExtResource("3_5u62m")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=506849289]
+offset_right = 40.0
+offset_bottom = 40.0
+pivot_offset = Vector2(16, 16)
+offset_transform_position = Vector2(16, 16)
