@@ -4,6 +4,7 @@ extends Node2D
 @onready var enemy: CharacterBody2D = $Enemy
 
 
+
 func _ready() -> void:
 	victory_ui.visible = false
 	enemy.died.connect(_on_enemy_died)

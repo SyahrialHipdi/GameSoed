@@ -1,16 +1,15 @@
 extends CharacterBody2D
 
 signal hit_landed(target: Node2D, damage: int)
+signal died
 
 @export_group("Movement")
 @export var speed: float = 150.0
 @export var jump_velocity: float = -300.0
 
-
 @export var max_hp: int = 100
-
-
-
+@export var death_menu_delay: float = 0.5
+@export var game_over_menu_scene: PackedScene
 
 @export_group("Combat")
 @export var attack_damage: int = 25
@@ -18,6 +17,7 @@ signal hit_landed(target: Node2D, damage: int)
 @export var hitbox_start_frame: int = 1
 @export var hitbox_end_frame: int = 3
 
+@onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var sprite_container: Node2D = $SpriteContainer
 
 @onready var walking: AnimatedSprite2D = $SpriteContainer/Walking
@@ -33,14 +33,17 @@ signal hit_landed(target: Node2D, damage: int)
 
 var already_hit: Array[Node] = []
 var is_attacking: bool = false
+var is_dead: bool = false
 var current_sprite: AnimatedSprite2D = null
+var _game_over_instance: Node = null
 
 var current_hp: int = 100
 
 
-
-
 func _ready() -> void:
+	current_hp = max_hp
+	add_to_group("player")
+
 	attack_effect.visible = false
 	attack_effect.stop()
 
@@ -69,6 +72,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_dead:
+		return
+
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
@@ -125,12 +131,59 @@ func play_sprite(selected_sprite: AnimatedSprite2D, anim_name: StringName = &"")
 
 
 func take_damage(amount: int) -> void:
+	if is_dead:
+		return
+
 	current_hp = max(current_hp - amount, 0)
 	print("Player HP tersisa: ", current_hp)
 	if current_hp <= 0:
-		print("Player kalah!")
+		_die()
+
+
+func _die() -> void:
+	if is_dead:
+		return
+
+	is_dead = true
+	is_attacking = false
+	velocity = Vector2.ZERO
+
+	print("Player kalah!")
+	died.emit()
+
+	# Hilangkan collision utama & hitbox serangan
+	if collision_shape != null:
+		collision_shape.set_deferred("disabled", true)
+	disable_hitbox()
+	hitbox.set_deferred("monitorable", false)
+
+	# Efek visual mati sederhana
+	modulate = Color(1, 1, 1, 0.5)
+
+	if death_menu_delay > 0.0:
+		await get_tree().create_timer(death_menu_delay).timeout
+
+	if is_inside_tree():
+		_show_game_over_menu()
+
+
+func _show_game_over_menu() -> void:
+	if _game_over_instance != null and is_instance_valid(_game_over_instance):
+		return
+
+	if game_over_menu_scene == null:
+		push_warning("game_over_menu_scene belum diisi di Inspector Player!")
+		return
+
+	_game_over_instance = game_over_menu_scene.instantiate()
+	get_tree().current_scene.add_child(_game_over_instance)
+	get_tree().paused = true
+
 
 func attack() -> void:
+	if is_dead:
+		return
+
 	is_attacking = true
 	already_hit.clear()
 
@@ -155,7 +208,7 @@ func disable_hitbox() -> void:
 
 
 func _on_attack_frame_changed() -> void:
-	if not is_attacking or not use_active_frames:
+	if is_dead or not is_attacking or not use_active_frames:
 		return
 
 	if attack_sprite.frame >= hitbox_start_frame and attack_sprite.frame <= hitbox_end_frame:
@@ -182,10 +235,14 @@ func _on_attack_effect_animation_finished() -> void:
 
 
 func _on_hitbox_body_entered(body: Node2D) -> void:
+	if is_dead:
+		return
 	_handle_hit(body)
 
 
 func _on_hitbox_area_entered(area: Area2D) -> void:
+	if is_dead:
+		return
 	_handle_hit(area)
 
 

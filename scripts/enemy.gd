@@ -26,18 +26,18 @@ var facing: int = 1
 var initial_attack_x: float
 
 
+var _hit_player_this_attack: bool = false
+
 func _ready() -> void:
 	current_hp = max_hp
 	health_bar.max_value = max_hp
 	health_bar.value = current_hp
 
-	# Simpan posisi awal AttackArea agar bisa ikut berbalik arah tanpa membalik HealthBar
 	initial_attack_x = abs(attack_area.position.x)
 
 	attack_shape.disabled = true
 	attack_area.monitoring = false
 
-	# Sambungkan signal otomatis
 	if not detection_area.body_entered.is_connected(_on_detection_body_entered):
 		detection_area.body_entered.connect(_on_detection_body_entered)
 	if not detection_area.body_exited.is_connected(_on_detection_body_exited):
@@ -48,6 +48,7 @@ func _ready() -> void:
 		sprite.animation_finished.connect(_on_sprite_animation_finished)
 
 	_play_anim(&"idle")
+
 
 
 func _physics_process(delta: float) -> void:

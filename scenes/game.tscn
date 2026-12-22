@@ -307,7 +307,7 @@ offset_right = 691.0
 offset_bottom = 398.0
 
 [node name="Enemy" parent="." unique_id=1872798803 instance=ExtResource("9_0tnpc")]
-position = Vector2(1343, 516)
+position = Vector2(1392, 520)
 
 [node name="VictoryUI" type="CanvasLayer" parent="." unique_id=158342477]
 process_mode = 3
