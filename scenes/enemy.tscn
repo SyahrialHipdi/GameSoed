@@ -1,0 +1,82 @@
+[gd_scene format=3 uid="uid://cguca5kr6d0hk"]
+
+[ext_resource type="Texture2D" uid="uid://io266u3bh82p" path="res://assets/sprites/player_spear_idle.png" id="1_7p1mj"]
+[ext_resource type="Script" uid="uid://x1goo2nucwba" path="res://scripts/enemy.gd" id="1_md0e3"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_vsiyj"]
+height = 44.0
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0tnpc"]
+atlas = ExtResource("1_7p1mj")
+region = Rect2(0, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vtaks"]
+atlas = ExtResource("1_7p1mj")
+region = Rect2(32, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kvpfn"]
+atlas = ExtResource("1_7p1mj")
+region = Rect2(64, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dinhu"]
+atlas = ExtResource("1_7p1mj")
+region = Rect2(96, 0, 32, 48)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_vsiyj"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0tnpc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vtaks")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kvpfn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dinhu")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_aqrvx"]
+size = Vector2(188, 79)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_q7mtn"]
+size = Vector2(32, 25)
+
+[node name="Enemy" type="CharacterBody2D" unique_id=1872798803]
+collision_layer = 4
+collision_mask = 11
+script = ExtResource("1_md0e3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1144302306]
+shape = SubResource("CapsuleShape2D_vsiyj")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=262524854]
+sprite_frames = SubResource("SpriteFrames_vsiyj")
+animation = &"idle"
+
+[node name="HealthBar" type="ProgressBar" parent="." unique_id=1803349591]
+offset_right = 4.0
+offset_bottom = 27.0
+
+[node name="DetectionArea" type="Area2D" parent="." unique_id=819463134]
+collision_layer = 4
+collision_mask = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DetectionArea" unique_id=473006847]
+position = Vector2(0, -16.5)
+shape = SubResource("RectangleShape2D_aqrvx")
+debug_color = Color(0.721353, 0.3503619, 0.8297019, 0.41960785)
+
+[node name="AttackArea" type="Area2D" parent="." unique_id=740458758]
+collision_layer = 4
+collision_mask = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea" unique_id=535949623]
+position = Vector2(16, 9.5)
+shape = SubResource("RectangleShape2D_q7mtn")
