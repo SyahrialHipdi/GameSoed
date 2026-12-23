@@ -10,10 +10,17 @@ enum State { IDLE, CHASE, ATTACK }
 @export var attack_damage: int = 1
 @export var attack_range: float = 40.0
 @export var attack_cooldown: float = 1.0
+
 @export_group("Combat")
 # Frame ke-4 secara visual = index 3 (0-based). Ubah ke 4 jika memang mau index 4.
 @export var attack_hit_frame: int = 3
 @export var attack_active_window: int = 1
+
+@export_group("Visual Scale Fix")
+@export var auto_match_idle_height: bool = true
+@export var idle_scale_mult: Vector2 = Vector2.ONE
+@export var walk_scale_mult: Vector2 = Vector2.ONE
+@export var attack_scale_mult: Vector2 = Vector2.ONE
 
 @onready var health_bar: ProgressBar = $HealthBar
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -30,11 +37,16 @@ var facing: int = 1
 var initial_attack_x: float
 
 var _hit_player_this_attack: bool = false
+var _base_sprite_scale: Vector2 = Vector2.ONE
+var _idle_ref_height: float = 0.0
 
 func _ready() -> void:
 	current_hp = max_hp
 	health_bar.max_value = max_hp
 	health_bar.value = current_hp
+
+	_base_sprite_scale = sprite.scale
+	_idle_ref_height = _get_anim_height(&"idle")
 
 	initial_attack_x = abs(attack_area.position.x)
 
@@ -100,7 +112,7 @@ func _start_attack() -> void:
 	_set_attack_hitbox_active(false)
 
 	if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"attack"):
-		sprite.play(&"attack")
+		_play_anim(&"attack")
 	else:
 		# Fallback jika belum ada animasi "attack"
 		await get_tree().create_timer(0.3).timeout
@@ -119,7 +131,6 @@ func _on_sprite_frame_changed() -> void:
 
 	if in_active_window:
 		_check_overlapping_player()
-
 
 
 func _finish_attack() -> void:
@@ -174,8 +185,39 @@ func _try_damage_player(body: Node) -> void:
 		body.take_damage(attack_damage)
 
 
+func _get_anim_height(anim_name: StringName) -> float:
+	if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(anim_name):
+		return 0.0
+	if sprite.sprite_frames.get_frame_count(anim_name) == 0:
+		return 0.0
+	var tex := sprite.sprite_frames.get_frame_texture(anim_name, 0)
+	if tex == null:
+		return 0.0
+	return float(tex.get_size().y)
+
+
+func _apply_anim_scale(anim_name: StringName) -> void:
+	var mult := Vector2.ONE
+	match anim_name:
+		&"walk":
+			mult = walk_scale_mult
+		&"attack":
+			mult = attack_scale_mult
+		_:
+			mult = idle_scale_mult
+
+	var ratio := 1.0
+	if auto_match_idle_height and _idle_ref_height > 0.0:
+		var anim_h := _get_anim_height(anim_name)
+		if anim_h > 0.0:
+			ratio = _idle_ref_height / anim_h
+
+	sprite.scale = _base_sprite_scale * ratio * mult
+
+
 func _play_anim(anim_name: StringName) -> void:
 	if sprite.sprite_frames and sprite.sprite_frames.has_animation(anim_name):
+		_apply_anim_scale(anim_name)
 		if sprite.animation != anim_name:
 			sprite.play(anim_name)
 
